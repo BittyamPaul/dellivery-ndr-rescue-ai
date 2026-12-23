@@ -1,0 +1,28 @@
+DELLIVERY NDR RESCUE AI — G2 BRAND CONFIGURATION (2026-12-23)
+
+58/58 automated tests passed, zero skipped, one dependency deprecation warning.
+PostgreSQL 16.2 and Redis 6.2.14 were used for full regression. New tests:
+- Authenticated per-tenant/per-brand configuration; reject unknown brand, invalid
+  tone, language, default-language pairing, duplicates and invalid actions.
+- Formal and friendly tone, allowed/default-language fallback, unsupported
+  language handoff, brand isolation and same brand in another tenant.
+- Disallowed action handoff; policy changed after a proposal prevents a write;
+  queued forbidden action is cancelled before dispatch.
+- Allowed reattempt still requires explicit confirmation; duplicate confirmation
+  cannot cause a duplicate write; STOP always works, no refund promise.
+- Persist policy across API restart backed by actual PostgreSQL.
+
+Browser E2E with mock TMS AND live disposable TMS sandbox: PASS.
+Saved configurable policy in operator UI; verified persisted action settings;
+formal customer confirmation; no TMS write before confirmation; one confirmed
+live reattempt timeline event; live ops KPIs; operator takeover/reply/release;
+live STOP and suppression. Fresh synthetic test shipments only.
+
+300/300 offline pilot conversations still matched expected outcomes; all four
+languages, zero premature or duplicate effects, 183 synthetic recovery actions.
+This is fallback behavior, not a live external model accuracy or cost benchmark.
+
+G2 status: complete and verified in the available runtime and sandbox.
+Remaining: live LLM generation/model-enabled G1 cost and evaluation; optional
+outbound voice bonus; Phase 5 public repo, actual deployment and final public
+acceptance testing. Production RBAC and migrations remain deployment/scale work.

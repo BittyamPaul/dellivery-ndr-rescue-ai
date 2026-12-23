@@ -1,0 +1,103 @@
+{
+  "mode": "offline_deterministic_fallback",
+  "cases": 300,
+  "correct": 300,
+  "exact_outcome_accuracy": 100.0,
+  "correct_language": 300,
+  "by_action": {
+    "address_update": [
+      55,
+      55
+    ],
+    "reattempt": [
+      97,
+      97
+    ],
+    "no_reply": [
+      21,
+      21
+    ],
+    "rto": [
+      26,
+      26
+    ],
+    "opt_out": [
+      15,
+      15
+    ],
+    "close_politely": [
+      20,
+      20
+    ],
+    "prepaid": [
+      31,
+      31
+    ],
+    "redirect": [
+      18,
+      18
+    ],
+    "no_promise": [
+      17,
+      17
+    ]
+  },
+  "by_language": {
+    "en": [
+      94,
+      94
+    ],
+    "hinglish": [
+      88,
+      88
+    ],
+    "hi": [
+      69,
+      69
+    ],
+    "ta": [
+      49,
+      49
+    ]
+  },
+  "by_reason": {
+    "ADDRESS_ISSUE": [
+      70,
+      70
+    ],
+    "CUSTOMER_NOT_REACHABLE": [
+      101,
+      101
+    ],
+    "CUSTOMER_REFUSED": [
+      45,
+      45
+    ],
+    "FUTURE_DELIVERY_REQUESTED": [
+      47,
+      47
+    ],
+    "COD_NOT_READY": [
+      37,
+      37
+    ]
+  },
+  "descriptive_template_groups": {
+    "group_b": [
+      61,
+      61
+    ],
+    "group_a": [
+      239,
+      239
+    ]
+  },
+  "failure_categories": {},
+  "unconfirmed_writes": 0,
+  "duplicate_effects": 0,
+  "synthetic_recovery_actions": 183,
+  "llm_usage": [],
+  "llm_api_cost_inr": 0,
+  "elapsed_seconds": 18.03,
+  "test_scope": "Private sample replay with mock TMS; no live customer messages, actual delivery or hidden-test guarantee. Diagnostic template groups are not blind holdout."
+}

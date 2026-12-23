@@ -1,0 +1,27 @@
+DELLIVERY NDR RESCUE AI — PHASE 5 READINESS (2026-12-23)
+
+75/75 automated tests passed with disposable PostgreSQL 16.2 and Redis 6.2.14.
+Managed postgres:// / postgresql:// DSN translation, connection pool health,
+scoped maintenance auth and shared Redis lease verified. No skipped tests.
+
+Exact README local setup (init_env.py, run_local.py): PASS.
+Actual Uvicorn on localhost:8000; healthz returned healthy; Chromium operations
+login using newly generated private token; one fresh isolated live TMS sandbox
+shipment; scoped customer chat opened; explicit date/slot confirmation; no write
+before confirmation; one reschedule timeline event; operations ledger applied.
+
+Release config syntax parsed (Dockerfile command, Compose, render.yaml, CI and
+maintenance YAML), secret/private-data scan clean. Root architecture and
+AI usage record prepared. Docker daemon not available in this development
+environment; actual Docker image/Compose build is pending CI or deployed test.
+No public GitHub repo/deployment created. GitHub CLI not authenticated here.
+
+Hosting: Render Free Postgres expires after 30 days, incompatible with the
+Dec 27 to Jan 31 availability window. Render web service + separate Neon
+PostgreSQL and Upstash Redis are a candidate; paid always-on host improves
+synchronous evaluator/voice reliability. Free tiers have quota/sleep limits.
+No paid service provisioned or approved; see docs/phase5-deployment.md.
+
+Pending: owner-approved GitHub and hosting setup, durable external data services,
+actual public HTTPS test and deployed voice call, private judge test access,
+demo, final audit and submission. No real customer contact.

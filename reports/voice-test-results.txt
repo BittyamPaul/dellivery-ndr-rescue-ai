@@ -1,0 +1,28 @@
+DELLIVERY NDR RESCUE AI — BONUS 3 OUTBOUND VOICE (2026-12-23)
+
+AUTOMATED REGRESSION: 70 passed, 0 skipped, 1 dependency deprecation warning.
+Disposable PostgreSQL 16.2 and Redis 6.2.14; voice callback persistence across
+application restart included. Existing mandatory/G1/G2 behavior retained.
+Voice-specific cases: disabled by default, operator authentication, consent and
+recipient allowlist, outbound API contract, no recording, bounded call length,
+signature/account identity, no pre-confirmation write, DTMF-only confirmation,
+stale cross-channel proposal protection, duplicate callback protection,
+uncertain dispatch no-retry, decline, STOP, reminder and human handoff,
+four localized prompt settings, callback status and encrypted transcript.
+
+BROWSER END-TO-END: PASS (mock Twilio + mock TMS AND mock Twilio + live TMS).
+Operations browser places one simulated call, signed callback pickup and DTMF
+consent, synthetic speech request, DTMF confirmation, exactly one live sandbox
+reattempt timeline event. Dashboard displays completion and APPLIED ledger.
+No PSTN call connected; Twilio REST and callback transport simulated.
+No real customer data or real number contacted.
+
+STATUS: Bonus 3 code and sandbox integration tests implemented. Actual physical
+outbound dial/answer, speech-recognition and TTS quality remain unverified until
+a telephony account, eligible caller number, consented recipient and public
+HTTPS deployment are ready. India calling restrictions apply. Do not claim a
+real phone call or complete external bonus verification from these simulations.
+
+Latest voice-build offline regression: 300/300 expected outcomes, all four
+languages correct, zero premature or duplicate writes. G1 separate live-model
+benchmark evidence is included in this package.

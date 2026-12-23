@@ -1,0 +1,33 @@
+name: Scheduled NDR maintenance
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+permissions:
+  contents: read
+concurrency:
+  group: ndr-maintenance
+  cancel-in-progress: false
+jobs:
+  maintain:
+    if: ${{ vars.NDR_MAINTENANCE_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - name: Trigger scoped recovery, reminders and configured sandbox poll
+        env:
+          NDR_BASE_URL: ${{ vars.NDR_BASE_URL }}
+          NDR_MAINTENANCE_TOKEN: ${{ secrets.NDR_MAINTENANCE_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json,os,urllib.request,urllib.parse
+          base=os.environ.get('NDR_BASE_URL','').rstrip('/')
+          token=os.environ.get('NDR_MAINTENANCE_TOKEN','')
+          u=urllib.parse.urlsplit(base)
+          if u.scheme!='https' or not u.hostname or u.username or u.password or u.query or u.fragment or u.path not in ('','/') or len(token)<32:
+              raise SystemExit('Missing or invalid deployment configuration')
+          req=urllib.request.Request(base+'/api/maintenance/tick',method='POST',headers={'Authorization':'Bearer '+token})
+          with urllib.request.urlopen(req,timeout=450) as r:
+              data=json.loads(r.read())
+          print('Maintenance outcome:',data.get('status','unknown'))
+          PY

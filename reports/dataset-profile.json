@@ -1,0 +1,142 @@
+{
+  "ndr": {
+    "records": 2000,
+    "unique_ndr_ids": 2000,
+    "unique_awbs": 2000,
+    "unique_customer_phones_count_only": 2000,
+    "distinct_brands": 10,
+    "distinct_cities": 10,
+    "reason_counts": {
+      "ADDRESS_ISSUE": 462,
+      "COD_NOT_READY": 245,
+      "CUSTOMER_NOT_REACHABLE": 757,
+      "CUSTOMER_REFUSED": 266,
+      "FUTURE_DELIVERY_REQUESTED": 270
+    },
+    "preferred_language_counts": {
+      "en": 452,
+      "hi": 675,
+      "missing": 613,
+      "ta": 260
+    },
+    "attempt_counts": {
+      "1": 985,
+      "2": 1015
+    },
+    "payment_counts": {
+      "COD": 2000
+    },
+    "not_ordered_remarks": 130,
+    "address_remark_counts": {
+      "pincode_mismatch": 176,
+      "missing_house_number": 151,
+      "landmark_needed": 135
+    },
+    "invalid_stored_pincode_shape": 0,
+    "cod_amount_min_inr": 199,
+    "cod_amount_max_inr": 1649
+  },
+  "conversations": {
+    "records": 300,
+    "unique_ids": 300,
+    "distinct_brands": 5,
+    "gold_labeled": 300,
+    "language_counts": {
+      "en": 94,
+      "hi": 69,
+      "hinglish": 88,
+      "ta": 49
+    },
+    "reason_counts": {
+      "ADDRESS_ISSUE": 70,
+      "COD_NOT_READY": 37,
+      "CUSTOMER_NOT_REACHABLE": 101,
+      "CUSTOMER_REFUSED": 45,
+      "FUTURE_DELIVERY_REQUESTED": 47
+    },
+    "action_counts": {
+      "address_update": 55,
+      "close_politely": 20,
+      "no_promise": 17,
+      "no_reply": 21,
+      "opt_out": 15,
+      "prepaid": 31,
+      "reattempt": 97,
+      "redirect": 18,
+      "rto": 26
+    },
+    "turn_count_distribution": {
+      "0": 21,
+      "1": 70,
+      "2": 198,
+      "3": 11
+    },
+    "distinct_exact_templates": 168,
+    "recovery_oriented_gold_count": 183,
+    "address_cases_requiring_pincode_rejection": 11,
+    "address_gold_invalid_final_pincode_shape": 0,
+    "reattempt_day_offsets": {
+      "1": 47,
+      "2": 50
+    },
+    "reattempt_slots": {
+      "afternoon": 37,
+      "evening": 34,
+      "morning": 26
+    },
+    "reason_action_counts": {
+      "ADDRESS_ISSUE / address_update": 55,
+      "ADDRESS_ISSUE / no_reply": 9,
+      "ADDRESS_ISSUE / opt_out": 6,
+      "COD_NOT_READY / no_promise": 6,
+      "COD_NOT_READY / prepaid": 31,
+      "CUSTOMER_NOT_REACHABLE / close_politely": 12,
+      "CUSTOMER_NOT_REACHABLE / no_reply": 12,
+      "CUSTOMER_NOT_REACHABLE / opt_out": 9,
+      "CUSTOMER_NOT_REACHABLE / reattempt": 50,
+      "CUSTOMER_NOT_REACHABLE / redirect": 18,
+      "CUSTOMER_REFUSED / close_politely": 8,
+      "CUSTOMER_REFUSED / no_promise": 11,
+      "CUSTOMER_REFUSED / rto": 26,
+      "FUTURE_DELIVERY_REQUESTED / reattempt": 47
+    },
+    "language_action_counts": {
+      "en / address_update": 21,
+      "en / close_politely": 5,
+      "en / no_promise": 1,
+      "en / no_reply": 5,
+      "en / opt_out": 7,
+      "en / prepaid": 9,
+      "en / reattempt": 31,
+      "en / redirect": 6,
+      "en / rto": 9,
+      "hi / address_update": 6,
+      "hi / close_politely": 6,
+      "hi / no_promise": 4,
+      "hi / no_reply": 10,
+      "hi / opt_out": 2,
+      "hi / prepaid": 8,
+      "hi / reattempt": 21,
+      "hi / redirect": 4,
+      "hi / rto": 8,
+      "hinglish / address_update": 22,
+      "hinglish / close_politely": 7,
+      "hinglish / no_promise": 6,
+      "hinglish / no_reply": 4,
+      "hinglish / opt_out": 3,
+      "hinglish / prepaid": 11,
+      "hinglish / reattempt": 27,
+      "hinglish / redirect": 4,
+      "hinglish / rto": 4,
+      "ta / address_update": 6,
+      "ta / close_politely": 2,
+      "ta / no_promise": 6,
+      "ta / no_reply": 2,
+      "ta / opt_out": 3,
+      "ta / prepaid": 3,
+      "ta / reattempt": 18,
+      "ta / redirect": 4,
+      "ta / rto": 5
+    }
+  }
+}

@@ -1,0 +1,33 @@
+# Deploy only after owner authorizes the public repository; secrets entered privately.
+# Free web plan has cold starts. Use paid compute if strict availability is required.
+services:
+  - type: web
+    name: dellivery-ndr-rescue
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /livez
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: DATA_ENCRYPTION_KEY
+        sync: false
+      - key: FINGERPRINT_KEY
+        sync: false
+      - key: ADMIN_TOKEN
+        sync: false
+      - key: MAINTENANCE_TOKEN
+        sync: false
+      - key: TMS_API_KEY
+        sync: false
+      - key: ENABLE_EVAL_HOOKS
+        value: "true"
+      - key: ALLOW_LOCAL_LIMITER
+        value: "false"
+      - key: LLM_PROVIDER
+        value: none
+      - key: VOICE_ENABLED
+        value: "false"

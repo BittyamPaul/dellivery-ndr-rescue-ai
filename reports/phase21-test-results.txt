@@ -1,0 +1,16 @@
+DELLIVERY NDR RESCUE AI — PHASE 2.1 VERIFICATION, 2026-12-23
+
+Baseline: 19 passed (SQLite + mock TMS).
+Final default suite: 25 passed, two opt-in tests skipped, one dependency deprecation warning.
+Final complete suite: 27 passed, zero skipped, PostgreSQL 16.2 and Redis 7.4.2.
+Earlier Redis 6.2.14 integration also passed. Actual PostgreSQL transaction, concurrent confirmation, restart and Redis shared 28/minute sliding-window and cooldown verified.
+Actual Uvicorn API health with PostgreSQL and Redis 7: PASS.
+Actual polling worker ingested live sandbox events into PostgreSQL and populated masked admin queue: PASS.
+TMS: tenant creation, two distinct NDR pages, shipment reads, valid/serviceable and unserviceable pincode checks successful.
+Live evaluator actions: reattempt, address, prepaid, RTO, opt-out verified on fresh synthetic shipments.
+Same-key immediate replay: one remote timeline mutation.
+Same-key replay after 125 seconds: one remote timeline mutation.
+Live evaluator forced fault: exact hooks, proposal and confirmation, deliberately dropped successful response, same-key replay, duplicate confirmation; one remote timeline mutation and one APPLIED local operation.
+New regressions: strict write-response evidence, no false success, masked per-shipment timeline across episodes, TMS event deduplication, STOP during uncertain reschedule, no replay after revoking autonomy, readiness failure when dependency unavailable.
+Still open: actual Docker Compose build/startup in deployment, broader fault/load tests and vendor retention guarantee, migration and closed-NDR reconciliation release hardening, LLM and prompt privacy, 300-sample evaluation, customer/ops UI, public repo and deployment, hidden grading.
+No API keys, raw pilot data, phone numbers, shipment identifiers, or payment links in this report.

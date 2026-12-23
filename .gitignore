@@ -1,0 +1,28 @@
+# Private data and credentials
+.env
+.env.*
+!.env.example
+*.zip
+*.jsonl
+private/
+data/
+secrets/
+*.pem
+*.key
+*.log
+# Build artifacts
+__pycache__/
+.pytest_cache/
+.venv/
+node_modules/
+.next/
+coverage/
+
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+__pycache__/
+.pytest_cache/
+.venv/

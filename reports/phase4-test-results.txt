@@ -1,0 +1,39 @@
+DELLIVERY NDR RESCUE AI — PHASE 4 VERIFICATION (2026-12-23)
+
+AUTOMATED REGRESSION — PASS
+49 passed, 0 skipped, 1 dependency deprecation warning, 8.23 sec
+Disposable real PostgreSQL 16.2 and Redis 6.2.14; real DB-backed customer channel
+and metrics included. New tests cover auth, token scope/rotation/expiry,
+confirmation and duplicate safety, operation ledger, takeover/reply/release,
+opt-out, pending-write release guard, filtered queue/pagination and KPI math.
+
+BROWSER END-TO-END — PASS (synthetic fixture + live TMS sandbox)
+Chromium desktop ops dashboard and mobile-sized customer chat.
+1. Authorized operator opens actual conversation, issues scoped customer link.
+2. Customer proposes date/slot; no TMS write before explicit confirmation.
+3. Confirmed recovery, exactly one live TMS reschedule timeline event.
+4. Ops ledger/KPI automatically update without refresh; 1 of 2 rescued (50%).
+5. Fresh case: operator takeover, customer turn, human reply visible in chat,
+   return to AI, explicit STOP, live sandbox opt-out verified; further outreach suppressed.
+Live sandbox used newly created disposable tenant and two synthetic shipments.
+No real customer contacted. No private identifiers or credentials in report.
+
+OFFLINE PILOT REGRESSION — PASS
+300/300 expected outcomes; English 94/94; Hinglish 88/88; Hindi 69/69;
+Tamil 49/49. Zero premature or duplicate effects; 183 synthetic recovery actions.
+Deterministic fallback only, not a blind/hidden or live-model benchmark.
+Provider API cost for this offline run: 0 INR; actual model cost not evaluated.
+
+CORE REQUIREMENTS THROUGH PHASE 4
+M1 discovery, M2 TMS integration, M3 multilingual agent, M4 write-back/timeline,
+M5 customer chat and ops console, M6 privacy and safety: implemented and
+available tests passing. Live LLM verification remains open; deployed acceptance
+and hidden evaluation have not been run.
+
+REMAINING
+- Phase 3 live model API generation and model-enabled eval/cost (Gemini 503/timeouts).
+- Optional G2 per-brand policy config; brand filter exists, not policy configuration.
+- Phase 5 actual Compose/deployment, public repo, HTTPS live evaluator test,
+  complete release/secret scan and submission docs, demo/walkthrough.
+- Production expansion: identity/RBAC, durable migrations, delivery telemetry,
+  channel integration and scale/security review. Demo has trusted global admin.

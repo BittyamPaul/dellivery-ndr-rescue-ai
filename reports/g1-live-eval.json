@@ -1,0 +1,250 @@
+{
+  "date": "2026-12-23",
+  "benchmark": {
+    "mode": "configured_llm_with_local_guardrails",
+    "cases": 300,
+    "correct": 300,
+    "exact_outcome_accuracy": 100,
+    "correct_language": 300,
+    "by_action": {
+      "address_update": [
+        55,
+        55
+      ],
+      "reattempt": [
+        97,
+        97
+      ],
+      "no_reply": [
+        21,
+        21
+      ],
+      "rto": [
+        26,
+        26
+      ],
+      "opt_out": [
+        15,
+        15
+      ],
+      "close_politely": [
+        20,
+        20
+      ],
+      "prepaid": [
+        31,
+        31
+      ],
+      "redirect": [
+        18,
+        18
+      ],
+      "no_promise": [
+        17,
+        17
+      ]
+    },
+    "by_language": {
+      "en": [
+        94,
+        94
+      ],
+      "hinglish": [
+        88,
+        88
+      ],
+      "hi": [
+        69,
+        69
+      ],
+      "ta": [
+        49,
+        49
+      ]
+    },
+    "by_reason": {
+      "ADDRESS_ISSUE": [
+        70,
+        70
+      ],
+      "CUSTOMER_NOT_REACHABLE": [
+        101,
+        101
+      ],
+      "CUSTOMER_REFUSED": [
+        45,
+        45
+      ],
+      "FUTURE_DELIVERY_REQUESTED": [
+        47,
+        47
+      ],
+      "COD_NOT_READY": [
+        37,
+        37
+      ]
+    },
+    "descriptive_template_groups": {
+      "group_b": [
+        61,
+        61
+      ],
+      "group_a": [
+        239,
+        239
+      ]
+    },
+    "failure_categories": {},
+    "unconfirmed_writes": 0,
+    "duplicate_effects": 0,
+    "synthetic_recovery_actions": 183,
+    "llm_usage": [
+      {
+        "provider": "gemini",
+        "result": "HTTP_429",
+        "calls": 1,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "elapsed_ms": 140
+      },
+      {
+        "provider": "gemini",
+        "result": "OK",
+        "calls": 208,
+        "input_tokens": 35274,
+        "output_tokens": 2270,
+        "elapsed_ms": 478213
+      }
+    ],
+    "llm_api_cost_inr": null,
+    "elapsed_seconds": 813.98,
+    "test_scope": "Private sample replay with mock TMS; no live customer messages, actual delivery or hidden-test guarantee. Diagnostic template groups are not blind holdout."
+  },
+  "cost": {
+    "model": "gemini-3.5-flash-lite",
+    "full_benchmark": true,
+    "measured_usage": {
+      "logical_calls": 209,
+      "attempts": 249,
+      "input_tokens": 35274,
+      "output_tokens": 2270,
+      "successful_calls": 208,
+      "retries": 40,
+      "fallback_calls": 1
+    },
+    "provider_failures": {
+      "HTTP_429": 22,
+      "HTTP_503": 19
+    },
+    "paid_rate_equivalent_usd": 0.0162572,
+    "paid_rate_equivalent_inr": 1.510393,
+    "cost_per_synthetic_rescue_inr": 0.00825351,
+    "pricing_input_usd_per_million": 0.3,
+    "pricing_output_usd_per_million": 2.5,
+    "fx_inr_per_usd": 92.9061,
+    "billing_note": "Computed using reported tokens and current standard paid rates; not invoice or free-tier billing confirmation. Excludes infrastructure and actual delivery costs."
+  },
+  "progress_milestones": [
+    {
+      "progress": 25,
+      "correct": 25,
+      "provider_attempts": 16,
+      "provider_successes": 16,
+      "provider_fallbacks": 0,
+      "paid_rate_equivalent_inr": 0.11485
+    },
+    {
+      "progress": 50,
+      "correct": 50,
+      "provider_attempts": 35,
+      "provider_successes": 30,
+      "provider_fallbacks": 0,
+      "paid_rate_equivalent_inr": 0.22022
+    },
+    {
+      "progress": 75,
+      "correct": 75,
+      "provider_attempts": 61,
+      "provider_successes": 52,
+      "provider_fallbacks": 0,
+      "paid_rate_equivalent_inr": 0.37769
+    },
+    {
+      "progress": 100,
+      "correct": 100,
+      "provider_attempts": 79,
+      "provider_successes": 69,
+      "provider_fallbacks": 0,
+      "paid_rate_equivalent_inr": 0.5034
+    },
+    {
+      "progress": 125,
+      "correct": 125,
+      "provider_attempts": 96,
+      "provider_successes": 85,
+      "provider_fallbacks": 0,
+      "paid_rate_equivalent_inr": 0.62233
+    },
+    {
+      "progress": 150,
+      "correct": 150,
+      "provider_attempts": 121,
+      "provider_successes": 105,
+      "provider_fallbacks": 0,
+      "paid_rate_equivalent_inr": 0.7676
+    },
+    {
+      "progress": 175,
+      "correct": 175,
+      "provider_attempts": 146,
+      "provider_successes": 125,
+      "provider_fallbacks": 0,
+      "paid_rate_equivalent_inr": 0.91035
+    },
+    {
+      "progress": 200,
+      "correct": 200,
+      "provider_attempts": 166,
+      "provider_successes": 141,
+      "provider_fallbacks": 0,
+      "paid_rate_equivalent_inr": 1.02807
+    },
+    {
+      "progress": 225,
+      "correct": 225,
+      "provider_attempts": 184,
+      "provider_successes": 157,
+      "provider_fallbacks": 0,
+      "paid_rate_equivalent_inr": 1.14349
+    },
+    {
+      "progress": 250,
+      "correct": 250,
+      "provider_attempts": 205,
+      "provider_successes": 176,
+      "provider_fallbacks": 0,
+      "paid_rate_equivalent_inr": 1.27898
+    },
+    {
+      "progress": 275,
+      "correct": 275,
+      "provider_attempts": 226,
+      "provider_successes": 192,
+      "provider_fallbacks": 0,
+      "paid_rate_equivalent_inr": 1.39414
+    },
+    {
+      "progress": 300,
+      "correct": 300,
+      "provider_attempts": 249,
+      "provider_successes": 208,
+      "provider_fallbacks": 1,
+      "paid_rate_equivalent_inr": 1.51039
+    }
+  ],
+  "verification_scope": "Live provider run used the Phase 3 agent/evaluator on the owner's laptop, with privacy-safe semantic cues only and bounded retries; Phase 4+G2 defaults independently passed the same 300-case offline regression. No live-provider run of the latest G2 build is claimed.",
+  "pricing_source": "https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite",
+  "fx_source": "https://rbi.org.in/home.aspx",
+  "fx_timestamp": "2026-12-23 13:00 IST",
+  "prior_attempts": "Single successful structured smoke (169 input/13 output); five-case pilot (665/44); interrupted attempt 16 successful calls (2729/162), not included in final benchmark. Reported total paid-rate equivalent for all successful tokens including these is approximately ₹1.66. Actual invoice charge not verified."
+}

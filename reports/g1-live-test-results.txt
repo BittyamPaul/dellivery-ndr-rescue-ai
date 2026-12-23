@@ -1,0 +1,34 @@
+DELLIVERY NDR RESCUE AI — G1 LIVE EVALUATION (23 DEC 2026)
+
+Model: Gemini 3.5 Flash-Lite. Full 300-conversation replay with real structured
+model requests plus deterministic local guardrails and synthetic TMS.
+
+PASS: 300/300 expected outcomes (100%), zero conversation failures.
+Language: English 94/94, Hinglish 88/88, Hindi 69/69, Tamil 49/49.
+Action: reschedule 97/97, address correction 55/55, prepaid 31/31, RTO 26/26,
+no-reply handoff 21/21, polite closure 20/20, off-topic redirect 18/18,
+no prohibited promise 17/17, STOP opt-out 15/15.
+Zero premature or duplicate TMS effects. 183 synthetic recovery actions.
+
+Provider: 209 logical model requests; 208 successful, 1 safe fallback after
+rate limit. 249 HTTP attempts; 40 retries, 22 HTTP 429 and 19 HTTP 503 responses.
+The 300 conversation outcomes and model-request count are distinct.
+Measured tokens: 35,274 input + 2,270 output. Elapsed: 813.98 seconds.
+
+Rates: Google standard paid $0.30/million input; $2.50/million output
+(https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite).
+Exchange assumption: RBI/FBIL 92.9061 INR/USD, 23 Dec at 13:00 IST
+(https://rbi.org.in/home.aspx).
+Paid-rate equivalent total: USD $0.0162572 = INR ₹1.510393.
+Cost per synthetic recovery action: ₹0.00825351.
+All measured test tokens including prior smoke/pilot/aborted attempt: approx ₹1.66.
+This is measured-token cost equivalent, not actual invoice or free-tier billing
+confirmation; excluded infrastructure, voice/channel and actual delivery costs.
+No billing settings changed.
+
+Full live run used the Phase 3 agent/evaluator with bounded retries on user's
+authorized laptop; latest Phase 4 + G2 default-brand offline replay passed 300/300.
+No raw customer text or private key was sent to or printed by the provider adapter.
+Observed model-enabled system behavior is not isolated-model accuracy or blind
+hidden grading; no actual parcel delivery or customer contact occurred.
+Remaining: optional voice, final deployment/repository/submission acceptance.

@@ -1,0 +1,23 @@
+DELLIVERY NDR RESCUE AI — PHASE 3 TEST RESULTS, 2026-12-23
+
+AUTOMATED REGRESSION
+Default local test run: 40 passed, 2 opt-in infrastructure tests skipped.
+Full run with actual PostgreSQL 16.2 and Redis 6.2.14: 42 passed, zero skipped, one dependency deprecation warning.
+New tests: four-language delivery-date and slot extraction; natural and partial address collection; malformed pincode correction; incremental scheduling and correction; explicit confirmations; abuse/STOP/negation/policy/prompt-injection protections; mocked OpenAI and Gemini structured request/response contracts; privacy allowlisting; hallucinated output fallback; usage accounting; reminder after an incomplete conversation.
+
+PRIVATE PILOT OFFLINE REPLAY (SYNTHETIC TMS)
+300/300 expected outcomes correct (100%).
+English 94/94, Hinglish 88/88, Hindi 69/69, Tamil 49/49.
+Reattempt 97/97; address update 55/55; prepaid 31/31; RTO 26/26.
+No reply 21/21; close politely 20/20; off-topic redirect 18/18; no refund/discount promise 17/17; opt-out 15/15.
+Zero premature or duplicate writes. 183 synthetic recovery actions; not actual delivered shipments.
+No LLM API calls in this replay, model API cost INR 0 for this offline run only. Production cost and live model accuracy not measured.
+Sample templates visible during discovery; not a blind or hidden benchmark.
+
+LIVE TMS
+Exact evaluator hooks with Phase 3 deterministic agent: successful live synthetic reschedule.
+Deliberately dropped successful remote response: same-key recovery passed, one APPLIED operation and one timeline mutation after duplicate confirmation.
+Live evaluator address correction with pincode serviceability, prepaid, RTO, opt-out, and two-page pagination also passed.
+
+IMPORTANT LIMITATION
+OpenAI and Gemini integrations implemented and contract-tested with mock provider responses. No private provider API key configured, so a live model request or live-model 300-case accuracy is NOT verified. User can choose provider and model, set private .env key, run scripts/probe_llm.py, then run the evaluation with --llm if authorized to consume API usage. Customer chat/ops UI and deployment remain future phases.
