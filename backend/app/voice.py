@@ -2,7 +2,7 @@
 An explicitly consented, allowlisted TEST number is required. No calls are recorded.
 Signed Twilio callbacks reuse the same Service and TMS operation ledger as chat.
 """
-import base64,hashlib,hmac,re,xml.etree.ElementTree as ET
+import base64,hashlib,hmac,logging,re,time,xml.etree.ElementTree as ET
 from urllib.parse import parse_qs,urlsplit
 import httpx
 from fastapi import HTTPException,Request,Header
@@ -74,18 +74,34 @@ def handoff(store,c,v,e,reason):
 def install_voice(app,cfg,admin,svc):
     def gate():
         if not cfg.voice_enabled:raise HTTPException(404,'Voice disabled')
+    def diagnostic(request,suffix,reason):
+        # Never log request URLs, IDs, signatures, phone numbers or speech.
+        logging.getLogger('uvicorn.error').info('Voice webhook %s %s %s',suffix.split('/')[0],request.method,reason)
     async def form(request,id,suffix):
         gate()
-        if request.url.query or not request.headers.get('content-type','').startswith('application/x-www-form-urlencoded'):raise HTTPException(400,'Invalid callback')
-        raw=await request.body()
+        signed_url=url(cfg,id,suffix)
+        trial_get=cfg.voice_trial_mode and request.method=='GET' and suffix=='start'
+        if trial_get:
+            # Twilio GET signatures cover the exact encoded query, not form fields.
+            raw=request.scope.get('query_string',b'')
+            try:signed_url+='?'+raw.decode('ascii')
+            except UnicodeError:raise HTTPException(400,'Invalid callback') from None
+        else:
+            if request.method!='POST' or request.url.query or not request.headers.get('content-type','').startswith('application/x-www-form-urlencoded'):
+                diagnostic(request,suffix,'invalid-method-or-content-type');raise HTTPException(400,'Invalid callback')
+            raw=await request.body()
         if len(raw)>16000:raise HTTPException(413,'Callback too large')
         try:
             pairs=parse_qs(raw.decode('utf-8'),keep_blank_values=True,max_num_fields=100)
             if any(len(v)!=1 for v in pairs.values()):raise ValueError
             params={k:v[0] for k,v in pairs.items()}
         except (ValueError,UnicodeError):raise HTTPException(400,'Invalid callback') from None
-        if not verify_signature(cfg.voice_token,url(cfg,id,suffix),params,request.headers.get('X-Twilio-Signature')) or params.get('AccountSid')!=cfg.voice_sid or not SID.fullmatch(params.get('CallSid','')):
-            raise HTTPException(403,'Invalid callback signature')
+        signature=request.headers.get('X-Twilio-Signature')
+        if not verify_signature(cfg.voice_token,signed_url,{} if trial_get else params,signature):
+            diagnostic(request,suffix,'invalid-signature' if signature else 'missing-signature');raise HTTPException(403,'Invalid callback signature')
+        if params.get('AccountSid')!=cfg.voice_sid or not SID.fullmatch(params.get('CallSid','')):
+            diagnostic(request,suffix,'invalid-account-or-call');raise HTTPException(403,'Invalid callback signature')
+        diagnostic(request,suffix,'authenticated')
         return params
     def bound(store,c,id,params):
         item=row(c,select(calls).where(calls.c.id==id).with_for_update())
@@ -155,8 +171,9 @@ def install_voice(app,cfg,admin,svc):
             c.execute(update(calls).where(calls.c.id==id).values(**values))
             _,e=store.context(c,body.conversation_id);store.event(c,e['id'],'VOICE_DISPATCH_'+status.upper(),provider_detail)
         return {'call_id':id,'status':status,'test_only':True}
-    @app.post('/api/voice/{id}/start')
+    @app.api_route('/api/voice/{id}/start',methods=['POST','GET'],include_in_schema=False)
     async def pickup(id:str,request:Request):
+        started=time.monotonic()
         params=await form(request,id,'start');store=svc(request).store
         with store.tx() as c:
             item=bound(store,c,id,params);v,e=store.context(c,item['conversation'],True)
@@ -168,6 +185,7 @@ def install_voice(app,cfg,admin,svc):
             c.execute(insert(steps).values(call=id,step=-1,xml_enc=store.vault.seal(content),created=now()))
             c.execute(update(calls).where(calls.c.id==id).values(status='in-progress',updated=now()))
             store.event(c,e['id'],'VOICE_CONNECTED')
+        diagnostic(request,'start','twiml-ready-ms='+str(round((time.monotonic()-started)*1000)))
         return xml_response(content)
     @app.post('/api/voice/{id}/turn/{step}')
     async def turn(id:str,step:int,request:Request):

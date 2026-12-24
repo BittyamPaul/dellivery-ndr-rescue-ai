@@ -1,5 +1,5 @@
 import base64,hashlib,hmac,time,xml.etree.ElementTree as ET
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs,urlencode
 import httpx,pytest
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
@@ -154,3 +154,23 @@ def test_native_voice_locales(tmp_path,language,locale):
         cid=start(c);id=initiate(c,cid);r=signed(c,id,'start')
         assert gather(r).find('Say').attrib['language']==locale
         r=signed(c,id,'turn/0',{'Digits':'1'});assert gather(r).find('Say').attrib['language']==locale
+
+
+def test_trial_get_pickup_requires_exact_signed_query(tmp_path):
+    m=MockTMS();vm=VoiceMock()
+    with api_setup(tmp_path,m,vm,voice_trial_mode=True) as c:
+        cid=start(c);id=initiate(c,cid);path='/api/voice/'+id+'/start'
+        query=urlencode({'AccountSid':ACCOUNT,'CallSid':CALL,'From':NUMBER})
+        sig=base64.b64encode(hmac.new(TOKEN.encode(),(BASE+path+'?'+query).encode(),hashlib.sha1).digest()).decode()
+        assert c.get(path+'?'+query).status_code==403
+        assert c.get(path+'?'+query,headers={'X-Twilio-Signature':'bad'}).status_code==403
+        assert c.get(path+'?'+query+'&Digits=1',headers={'X-Twilio-Signature':sig}).status_code==403
+        assert c.get(path+'?'+query+'&CallSid='+CALL,headers={'X-Twilio-Signature':sig}).status_code==400
+        r=c.get(path+'?'+query,headers={'X-Twilio-Signature':sig});assert gather(r).attrib['input']=='dtmf'
+        assert gather(signed(c,id,'turn/0',{'Digits':'1'})).attrib['input']=='speech dtmf'
+        assert not m.writes and len(vm.requests)==1
+
+def test_nontrial_get_pickup_not_accepted(tmp_path):
+    with api_setup(tmp_path,MockTMS(),VoiceMock()) as c:
+        cid=start(c);id=initiate(c,cid)
+        assert c.get('/api/voice/'+id+'/start').status_code==400
