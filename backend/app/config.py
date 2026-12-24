@@ -24,6 +24,7 @@ class Settings:
     maintenance_token:str = field(default_factory=lambda: os.getenv('MAINTENANCE_TOKEN',''),repr=False)
     maintenance_key:str = field(default_factory=lambda: os.getenv('TMS_API_KEY',''),repr=False)
     voice_enabled:bool = field(default_factory=lambda: os.getenv('VOICE_ENABLED','false').lower()=='true')
+    voice_trial_mode:bool = field(default_factory=lambda: os.getenv('VOICE_TRIAL_MODE','false').lower()=='true')
     voice_sid:str = field(default_factory=lambda: os.getenv('TWILIO_ACCOUNT_SID',''),repr=False)
     voice_token:str = field(default_factory=lambda: os.getenv('TWILIO_AUTH_TOKEN',''),repr=False)
     voice_from:str = field(default_factory=lambda: os.getenv('TWILIO_FROM_NUMBER',''),repr=False)

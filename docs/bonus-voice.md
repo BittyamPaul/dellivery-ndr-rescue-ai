@@ -23,12 +23,15 @@
 
 ```dotenv
 VOICE_ENABLED=true
+VOICE_TRIAL_MODE=false # true only for a restricted Twilio trial
 TWILIO_ACCOUNT_SID=<private account SID>
 TWILIO_AUTH_TOKEN=<private auth token>
 TWILIO_FROM_NUMBER=<eligible voice-enabled caller ID>
 VOICE_PUBLIC_BASE_URL=https://<your-public-application-host>
 VOICE_TEST_ALLOWLIST=<your expressly consented verified test number in E.164>
 ```
+
+Trial mode sends only To, From, Url and the optional status callback. The provider enforces its trial call-duration cap (10 minutes) instead of the normal 180-second API limit; the app bounds the flow to nine turn callbacks. Consent, allowlisting, signed callbacks, no recording and single-attempt protections remain mandatory. Provider rejection details retain only HTTP status and a numeric error code. Custom webhook dispatch and actual audio remain unverified until a live test. See [trial Voice limits](https://www.twilio.com/docs/usage/trials/try-out-voice).
 
 5. Configure the provider for the verified test number. Use an isolated synthetic NDR case. In /ops, select the case, open the outbound test-call section, enter the allowlisted test number, confirm consent, and place exactly one test call.
 6. The recipient accepts only when ready, presses 1 for initial consent, speaks a date/slot, and presses 1 for the exact proposal. Verify provider call status and TMS write-back timeline. Test STOP on a separate synthetic case.

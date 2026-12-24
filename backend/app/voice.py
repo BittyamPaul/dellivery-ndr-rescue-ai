@@ -124,13 +124,25 @@ def install_voice(app,cfg,admin,svc):
             c.execute(insert(calls).values(id=id,conversation=v['id'],recipient_fp=store.vault.fingerprint('voice-recipient',body.to),status='starting',stage='consent',step=0,silences=0,created=now(),updated=now()))
             store.event(c,e['id'],'VOICE_CALL_REQUESTED')
         # Never retry call creation on timeout or provider error: dispatch may have succeeded.
-        status='unknown';sid=None
+        status='unknown';sid=None;provider_detail=''
+        # Trial accounts expose a smaller Calls API surface. Default mode retains
+        # the explicit ring/time limits and no-recording flag; neither mode requests recording.
+        payload={'To':body.to,'From':cfg.voice_from,'Url':url(cfg,id,'start'),'StatusCallback':url(cfg,id,'status')}
+        if not cfg.voice_trial_mode:
+            payload.update(Method='POST',StatusCallbackMethod='POST',StatusCallbackEvent='completed',Timeout='20',TimeLimit='180',Record='false')
         try:
             r=await request.app.state.voice_client.post('https://api.twilio.com/2010-04-01/Accounts/'+cfg.voice_sid+'/Calls.json',
-                auth=(cfg.voice_sid,cfg.voice_token),data={'To':body.to,'From':cfg.voice_from,'Url':url(cfg,id,'start'),'Method':'POST','StatusCallback':url(cfg,id,'status'),'StatusCallbackMethod':'POST','StatusCallbackEvent':'completed','Timeout':'20','TimeLimit':'180','Record':'false'})
+                auth=(cfg.voice_sid,cfg.voice_token),data=payload)
             if r.status_code==201:
                 data=r.json();sid=data.get('sid');status='queued' if SID.fullmatch(sid or '') else 'unknown'
-            elif 400<=r.status_code<500:status='rejected'
+            elif 400<=r.status_code<500:
+                status='rejected';provider_detail='HTTP '+str(r.status_code)
+                # Never persist provider messages, numbers, URLs, or raw response bodies.
+                try:
+                    code=r.json().get('code')
+                    if type(code) is int and 10000<=code<=999999:
+                        provider_detail+='; Twilio code '+str(code)
+                except (ValueError,AttributeError):pass
         except (httpx.HTTPError,ValueError,TypeError):pass
         with store.tx() as c:
             item=row(c,select(calls).where(calls.c.id==id).with_for_update())
@@ -141,7 +153,7 @@ def install_voice(app,cfg,admin,svc):
                 if item['sid_fp'] and item['sid_fp']!=fp:values['status']='unknown'
                 else:values['sid_fp']=fp
             c.execute(update(calls).where(calls.c.id==id).values(**values))
-            _,e=store.context(c,body.conversation_id);store.event(c,e['id'],'VOICE_DISPATCH_'+status.upper())
+            _,e=store.context(c,body.conversation_id);store.event(c,e['id'],'VOICE_DISPATCH_'+status.upper(),provider_detail)
         return {'call_id':id,'status':status,'test_only':True}
     @app.post('/api/voice/{id}/start')
     async def pickup(id:str,request:Request):
@@ -169,7 +181,8 @@ def install_voice(app,cfg,admin,svc):
             if item['status'] in TERMINAL or item['stage']=='ended':return xml_response(hang())
             old,data=cached(store,c,id,step)
             if old:return xml_response(data or hang()) # duplicate in-flight callbacks fail closed
-            if item['status'] in TERMINAL or item['step']!=step or step>12:return xml_response(hang())
+            max_step=8 if cfg.voice_trial_mode else 12
+            if item['status'] in TERMINAL or item['step']!=step or step>max_step:return xml_response(hang())
             c.execute(insert(steps).values(call=id,step=step,created=now()))
             stage=item['stage'];silences=item['silences']
             if digit=='9' or explicit_stop(speech):
@@ -208,7 +221,7 @@ def install_voice(app,cfg,admin,svc):
             # Stop when user opts out, a human takes over, or the conversation ends.
             if v['state']=='OPTED_OUT' or store.suppressed(c,e):
                 content=hang(lang,reply if text=='STOP' else None);end=True
-            elif end or v['owner']!='agent' or v['state'] not in ACTIVE or step>=12:
+            elif end or v['owner']!='agent' or v['state'] not in ACTIVE or step>=max_step:
                 content=hang(lang,reply or PROMPTS[lang]['end']);end=True
             else:
                 next_stage=stage_for(v)

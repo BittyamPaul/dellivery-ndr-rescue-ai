@@ -68,6 +68,38 @@ def test_live_dispatch_contract_signature_and_confirm(tmp_path):
         with c.app.state.service.store.tx() as db:
             assert NUMBER not in str(db.execute(select(voice_calls)).mappings().all())
             assert 'Press 1' not in str(db.execute(select(voice_steps)).mappings().all())
+def test_trial_dispatch_keeps_signed_consent_and_confirmation(tmp_path):
+    m=MockTMS();vm=VoiceMock()
+    with api_setup(tmp_path,m,vm,voice_trial_mode=True) as c:
+        cid=start(c);body={'conversation_id':cid,'to':NUMBER,'consent_confirmed':True}
+        assert c.post('/api/admin/voice/calls',headers=ADMIN,json=body|{'consent_confirmed':False}).status_code==403
+        assert c.post('/api/admin/voice/calls',headers=ADMIN,json=body|{'to':'+12025550101'}).status_code==403
+        assert not vm.requests
+        id=initiate(c,cid)
+        f=vm.requests[0][1]
+        assert f=={'To':[NUMBER],'From':[FROM],'Url':[BASE+'/api/voice/'+id+'/start'],'StatusCallback':[BASE+'/api/voice/'+id+'/status']}
+        assert signed(c,id,'start',tamper=True).status_code==403
+        assert gather(signed(c,id,'start')).attrib['input']=='dtmf'
+        assert gather(signed(c,id,'turn/0',{'Digits':'1'})).attrib['input']=='speech dtmf'
+        assert gather(signed(c,id,'turn/1',{'SpeechResult':date_slot()})).attrib['input']=='dtmf'
+        assert not m.writes
+        signed(c,id,'turn/2',{'Digits':'1'})
+        assert len(m.applied)==1
+        signed(c,id,'turn/2',{'Digits':'1'})
+        assert len(m.applied)==1 and len(vm.requests)==1
+
+def test_trial_rejection_retains_only_numeric_diagnostic(tmp_path):
+    m=MockTMS()
+    def reject(r):return httpx.Response(400,json={'code':21220,'message':'private '+NUMBER})
+    with api_setup(tmp_path,m,reject,voice_trial_mode=True) as c:
+        cid=start(c)
+        r=c.post('/api/admin/voice/calls',headers=ADMIN,json={'conversation_id':cid,'to':NUMBER,'consent_confirmed':True})
+        assert r.json()['status']=='rejected'
+        events=c.get('/api/admin/conversations/'+cid+'/timeline',headers=ADMIN).json()['events']
+        rejected=[e for e in events if e['kind']=='VOICE_DISPATCH_REJECTED']
+        assert len(rejected)==1 and rejected[0]['detail']=='HTTP 400; Twilio code 21220'
+        assert NUMBER not in str(events) and not m.writes
+
 def test_stale_voice_confirmation_cannot_confirm_chat_proposal(tmp_path):
     m=MockTMS()
     with api_setup(tmp_path,m,VoiceMock()) as c:
