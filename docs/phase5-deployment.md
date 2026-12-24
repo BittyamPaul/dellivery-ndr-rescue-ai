@@ -27,6 +27,6 @@ Sources: [Render free plans](https://render.com/docs/free), [Render pricing](htt
 7. Verify /healthz and public exact evaluator hooks using scripts/verify_public_deploy.py. Record sanitized evidence, inspect dashboard, recovery ledger, no duplicate effects, STOP and latency. Verify new customer chat and ops browser against the public HTTPS endpoint. Recheck after cold start. For actual voice test follow docs/bonus-voice.md.
 8. Preserve repo link, live URL, final deployment log, actual test credentials via secure private submission channel (never publish global admin token), walkthrough/demo, final checklist and AI usage disclosure. Provide local generated test login instructions in README.
 
-## Status
+## Status — 24 December 2026
 
-Release candidate contains deployment blueprint, Docker image, CI (Postgres/Redis tests and build), scoped maintenance route, optional scheduler, root architecture and AI-usage record. Docker Compose build/run, managed platform setup, public GitHub creation, public HTTPS evaluation, real voice call and submission are not yet verified. Cloud development computer has no logged-in GitHub CLI. Owner needs to approve/connect accounts before the public steps. Final actual availability must be checked through Jan 31.
+Public GitHub and Render HTTPS are live. Neon PostgreSQL, Upstash Redis, public evaluator, operations, actual Gemini and consented synthetic Twilio voice have been verified. One REATTEMPT was applied. See [live release evidence](../reports/live-release-verification.md). Local Docker Compose build/run was not independently verified. Free quotas/cold starts mean availability through Jan 31 needs continued verification. Keep private settings private; no paid upgrades.

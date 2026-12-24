@@ -28,4 +28,4 @@ python eval/run_g1_live.py "<private-pilot-pack.zip>" --output reports/local-g1-
 
 The runner stops if the measured budget threshold, max-attempt threshold or three consecutive logical provider outages is reached. It only computes costs from returned usage; it cannot enforce a merchant-side invoice limit. No key creation or billing changes required.
 
-See the sanitized aggregate JSON in reports/g1-live-eval.json. G1 offline evaluation, real-provider evaluation and measured-token cost calculation are complete. Final public deployment acceptance remains Phase 5; optional outbound voice remains open.
+See the sanitized aggregate JSON in reports/g1-live-eval.json. G1 offline evaluation, real-provider evaluation and measured-token cost calculation are complete. Public deployment and actual synthetic outbound voice have since been verified; see [current release evidence](../reports/live-release-verification.md).

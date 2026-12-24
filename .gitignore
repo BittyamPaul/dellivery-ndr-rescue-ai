@@ -18,11 +18,5 @@ node_modules/
 .next/
 coverage/
 
-.env
-.env.*
-!.env.example
 *.db
 *.db-*
-__pycache__/
-.pytest_cache/
-.venv/

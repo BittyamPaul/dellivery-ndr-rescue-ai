@@ -1,6 +1,6 @@
 # Acceptance and test plan
 
-All cases below are planned, not executed. Run deterministic unit tests, mocked transport/integration tests, disposable sandbox contract tests and browser end-to-end tests. Keep sanitized synthetic fixtures public; private pilot data stays outside Git. Record actual results and failures in a release checklist.
+This is the planned acceptance matrix, not an assertion that every individual test executed. See [current release evidence](../reports/live-release-verification.md) and historical phase reports for actual results. Run deterministic unit tests, mocked transport/integration tests, disposable sandbox contract tests and browser end-to-end tests. Keep sanitized synthetic fixtures public; private pilot data stays outside Git. Record actual results and failures in a release checklist.
 
 | ID | Requirement | Acceptance condition |
 |---|---|---|

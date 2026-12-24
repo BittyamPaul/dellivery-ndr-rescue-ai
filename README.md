@@ -1,189 +1,139 @@
 # Dellivery NDR Rescue AI
 
-**Multilingual AI-assisted recovery for failed deliveries.**
+**Recover failed deliveries through safe, multilingual AI conversations.**
 
-[![CI](https://github.com/BittyamPaul/dellivery-ndr-rescue-ai/actions/workflows/ci.yaml/badge.svg)](https://github.com/BittyamPaul/dellivery-ndr-rescue-ai/actions/workflows/ci.yaml)
+[![Backend CI](https://github.com/BittyamPaul/dellivery-ndr-rescue-ai/actions/workflows/ci.yaml/badge.svg)](https://github.com/BittyamPaul/dellivery-ndr-rescue-ai/actions/workflows/ci.yaml)
 
-[Architecture](ARCHITECTURE.md) · [Quick start](#quick-start-windows-powershell) · [Live evaluation](docs/g1-live-evaluation.md) · [Deployment](docs/phase5-deployment.md) · [AI usage](AI_USAGE.md)
+[Live solution](https://dellivery-ndr-rescue-ai.onrender.com/) | [Operations console](https://dellivery-ndr-rescue-ai.onrender.com/ops) | [Health check](https://dellivery-ndr-rescue-ai.onrender.com/healthz) | [Architecture](ARCHITECTURE.md) | [Release evidence](reports/live-release-verification.md)
 
-## Overview
+## Problem and solution
 
-A failed delivery is an opportunity to recover a shipment, not just close a ticket. NDR Rescue AI turns non-delivery reports into secure, multilingual customer conversations and actionable operations workflows, with explicit customer confirmation before any TMS write.
+A non-delivery report (NDR) should start a recovery conversation, not end a delivery. NDR Rescue AI ingests failed deliveries from the challenge TMS sandbox, assists customers in English, Hindi, Hinglish and Tamil, and converts confirmed requests into safe, auditable actions. Operators can intervene and track recovery outcomes in one console.
 
-| Capability | Implementation |
+The AI proposes and classifies; deterministic policies validate, request explicit confirmation and execute. A model response is never authority to write to TMS.
+
+## What is implemented
+
+| Area | Capability |
 | --- | --- |
-| Customer experience | Responsive, WhatsApp-style web chat in English, Hindi, Hinglish and Tamil |
-| Recovery actions | Reschedule, correct address, prepaid, return and opt-out |
-| Operations | Live queue, filters, timeline, KPIs, human takeover and brand policies |
-| Reliability | Redis rate limiting, durable write ledger, idempotent recovery and bounded retries |
-| Privacy | Encrypted sensitive records, masked views, scoped chat links and unconditional STOP |
-| Voice bonus | Consent-gated outbound voice flow; simulated telephony verified, real dial-out pending |
+| Intake | Paginated NDR ingestion, deduplication, tenant isolation, recovery queue |
+| Customer journey | WhatsApp-style multilingual web chat, reschedule, address correction, prepaid request, return, STOP |
+| Safe execution | Pincode/serviceability, date and slot validation, exact proposal confirmation, durable idempotency, bounded retries |
+| Operations | Masked queue, filters, timelines, KPIs, reminders, human takeover and release |
+| G1 | Advisory Gemini integration, deterministic fallback and measured evaluation cost |
+| G2 | Validated per-tenant/brand tone, language and allowed-action policies |
+| Bonuses | Pincode check; Hindi/Tamil script replies; consent-gated outbound Twilio test call for no-reply cases |
 
 ## Verified results
 
-| Check | Result |
+| Evidence | Result |
 | --- | --- |
-| Automated tests | **75/75 passed**, including real PostgreSQL and Redis |
-| Offline pilot evaluation | **300/300 expected outcomes** |
-| Model-enabled pilot evaluation | **300/300 expected outcomes**; 208 of 209 logical Gemini requests succeeded, 1 safe fallback |
-| Paid-rate equivalent | **INR 1.51** for the measured benchmark, not an inspected invoice |
-| Live sandbox | Browser-to-TMS reschedule, explicit confirmation, exactly one write |
-| Deployment | Local app verified; public HTTPS and Docker CI acceptance pending |
+| Public deployment | HTTPS app, health check, public evaluator on Render with PostgreSQL and Redis |
+| Pilot benchmark | 300/300 expected outcomes offline and in model-enabled Phase 3 replay |
+| Gemini | 208/209 logical requests succeeded; one safe fallback; deployed model request verified |
+| Measured model cost | INR 1.51 paid-rate equivalent, not an invoice |
+| Live sandbox web flow | Reschedule, exactly one write, duplicate protection, STOP suppression |
+| Live Twilio test (24 Dec 2026) | Completed real call, keypad consent, spoken delivery request, final confirmation, one REATTEMPT APPLIED, case RESOLVED on free trial |
+| Latest automated regression | 75 passed, 6 skipped (separate disposable PostgreSQL/Redis test URLs not configured) |
 
-Results are from synthetic/pilot and sandbox tests, not actual customer deliveries. See [release evidence](reports/phase5-readiness.txt) and [acceptance checklist](docs/acceptance.md).
+These are synthetic/pilot and sandbox results, not real customer deliveries, held-out model accuracy or guaranteed uptime. Earlier release tests exercised actual disposable PostgreSQL/Redis. See [evidence](reports/live-release-verification.md), [G1](docs/g1-live-evaluation.md), [G2](docs/g2-brand-policy.md) and [voice](docs/bonus-voice.md).
 
-## System architecture
+## System at a glance
 
 ```mermaid
 flowchart LR
-    C[Customer chat] --> A[FastAPI]
+    C[Customer web chat] --> A[FastAPI]
     O[Operations console] --> A
-    J[Evaluator] --> A
+    J[Judge evaluator] --> A
+    V[Twilio test callbacks] --> A
     A --> S[Multilingual state machine]
-    S <--> L[Advisory LLM]
-    S --> E[Validated action executor]
-    E --> R[(Redis rate limiter)]
+    S <--> L[Advisory Gemini]
+    S --> E[Confirmed action executor]
+    E --> R[(Redis rate limit)]
     E --> T[TMS sandbox]
     A <--> D[(PostgreSQL)]
-    E --> D
+    E <--> D
 ```
 
-The LLM provides advisory classification only; deterministic safety checks govern every business write. Read the [architecture](ARCHITECTURE.md) for state, security, recovery and deployment design.
+## Try the live solution
 
-## Evaluation and implementation notes
+1. Open the [live app](https://dellivery-ndr-rescue-ai.onrender.com/) or [operations console](https://dellivery-ndr-rescue-ai.onrender.com/ops). Free hosting may require a cold start.
+2. The evaluator uses its own isolated TMS sandbox key. The operations console requires a private admin token; customers use scoped expiring invites issued by operators. There is no public default password.
+3. Import a synthetic NDR, issue a customer link, request a date/slot, confirm the proposal and inspect the applied ledger entry. Repeat on another synthetic case to demonstrate STOP.
+4. In the optional voice demo, an operator selects an eligible synthetic case and an expressly consenting, verified, allowlisted recipient. Initial consent and exact proposal confirmation are required by keypad. No real WhatsApp messages or automatic real customer calls are sent.
 
-The live model-enabled replay used Gemini 3.5 Flash-Lite with 35,274 input and 2,270 output tokens, and one safe local fallback. The offline replay and default brand-policy regression also passed. See [G1 evaluation](docs/g1-live-evaluation.md), [G2 brand policies](docs/g2-brand-policy.md), [voice bonus](docs/bonus-voice.md) and [Phase 4 verification](docs/phase4.md).
+### Exact evaluator API
+
+| Method and path | Request body | Response |
+| --- | --- | --- |
+| POST /api/eval/conversations | {"awb":"<sandbox AWB>","tms_api_key":"<your sandbox key>"} | {"conversation_id":"...","messages":[{"text":"..."}]} |
+| POST /api/eval/conversations/{id}/messages | {"text":"..."} | {"messages":[{"text":"..."}]} |
+
+Enabled only in the isolated challenge environment or explicit evaluator configuration; supplied key selects the sandbox tenant. Never use real customer data. See [TMS contract](docs/tms-contract.md).
 
 ## Quick start (Windows PowerShell)
 
-From the extracted repository root:
-
 ```powershell
+git clone https://github.com/BittyamPaul/dellivery-ndr-rescue-ai.git
+cd dellivery-ndr-rescue-ai
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 .\.venv\Scripts\python.exe scripts\init_env.py
-```
-
-Edit `.env` privately: set `ENABLE_EVAL_HOOKS=true` only for the evaluation environment; optionally set `TMS_API_KEY` to your own sandbox key for the poll worker. Do not paste keys into GitHub or chat. The script generates encryption/fingerprint/admin secrets; preserve them securely across restarts. Then:
-
-```powershell
 .\.venv\Scripts\python.exe scripts\run_local.py
 ```
 
-In a second terminal, `Invoke-RestMethod http://127.0.0.1:8000/healthz` checks startup. This runs one API process with SQLite and a local limiter. The local runner does not automatically launch the scheduler; the operations console provides manual reminder and recovery checks for local demos. For tests (no sandbox key required):
+Open http://127.0.0.1:8000/ops using the generated private ADMIN_TOKEN in .env. Health: http://127.0.0.1:8000/healthz. Local development uses SQLite and a local limiter; use managed PostgreSQL and shared Redis for deployed operation. On Linux/macOS use .venv/bin/python and forward slashes. Docker Compose: initialize .env, then docker compose up --build; exact local Compose build/run not independently verified.
+
+### Private configuration
+
+Use .env.example; keep .env, credentials, contact numbers and pilot data outside Git.
+
+| Environment variable | Purpose |
+| --- | --- |
+| DATA_ENCRYPTION_KEY, FINGERPRINT_KEY, ADMIN_TOKEN | Generated encryption, identity and operator secrets |
+| DATABASE_URL, REDIS_URL | Durable PostgreSQL and shared TLS Redis |
+| ENABLE_EVAL_HOOKS | true only for isolated evaluator |
+| TMS_API_KEY | Optional disposable sandbox maintenance key |
+| LLM_PROVIDER, LLM_MODEL, GEMINI_API_KEY | gemini / gemini-3.5-flash-lite, or none for offline |
+| VOICE_ENABLED, VOICE_TRIAL_MODE | Off by default; enable for controlled tests only |
+| TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, VOICE_PUBLIC_BASE_URL, VOICE_TEST_ALLOWLIST | Private authorized telephony settings |
+| MAINTENANCE_TOKEN | Narrow scheduled maintenance token |
+
+See [deployment](docs/phase5-deployment.md) and [voice setup](docs/bonus-voice.md).
+
+## Tests and evaluation
 
 ```powershell
 cd backend
 ..\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Linux/macOS: substitute `.venv/bin/python` for `.\.venv\Scripts\python.exe` and use forward slashes. To start the PostgreSQL + Redis + API + scheduler configuration, install Docker, generate `.env` as above, then `docker compose up --build`. Docker binds the API to localhost. The Compose configuration itself has not been executed. PostgreSQL 16.2 and Redis 7.4.2 passed real integration checks using disposable local servers (Redis 6.2.14 also passed). The same API and scheduler processes ran with those services. The exact Docker Compose image build/startup remains a release check. Do not use local limiter mode with multiple workers or replicas.
-
-## Sandbox contract check
-
-`python scripts/probe_tms.py` creates a disposable sandbox tenant if `TMS_API_KEY` is not set in the process environment. It prints field names and record count only. It does not save the new key. For an existing tenant, export its key privately before running. The API docs are at https://d2fx6o52qv8n2b.cloudfront.net/. Phase 2.1 resolved the network blocker in this environment and verified live response envelopes, all five write types, prepaid-link presence, and one same-key replay after 125 seconds. The TMS timeline does not expose idempotency keys in the observed response; ambiguous outcomes continue to use same-key replay and fail closed when the configured window expires. Run `python scripts/verify_live_phase21.py` and `python scripts/verify_live_actions_phase21.py` with your own disposable sandbox key in `TMS_API_KEY` to reproduce the evaluator tests. Without a key, the scripts attempt to create an isolated sandbox tenant. They never print credentials or customer fields. Never use a production TMS.
-
-## Exact evaluator API
-
-`POST /api/eval/conversations` — `{"awb":"<live sandbox AWB>","tms_api_key":"<your key>"}` → `{"conversation_id":"...","messages":[{"text":"..."}]}`.
-
-`POST /api/eval/conversations/{id}/messages` — `{"text":"..."}` → `{"messages":[{"text":"..."}]}`.
-
-Both are disabled by default. The evaluator uses its own tenant key, not a shared fallback. The multilingual state machine asks for explicit confirmation and waits for a bounded TMS write/reconciliation. Free-form or pipe-delimited addresses, pincode corrections and incremental schedule collection are handled locally. Configure an optional LLM for privacy-preserving intent classification; the model never writes to TMS or receives raw customer details. Do not use real customer data.
-
-## Enable the GenAI provider
-
-The default `LLM_PROVIDER=none` uses the tested deterministic multilingual engine, with no model API usage. To enable the advisory LLM, privately edit your local `.env`:
-
-```dotenv
-LLM_PROVIDER=gemini
-LLM_MODEL=gemini-3.5-flash-lite
-GEMINI_API_KEY=<your private API key>
-LLM_TIMEOUT_SECONDS=12
-```
-
-Or use `LLM_PROVIDER=openai`, an eligible structured-output model ID and `OPENAI_API_KEY`. Never publish or paste credentials into chat. Provider subscriptions are separate from API availability and billing. Set the same variables in the process environment to run `python scripts/probe_llm.py` (one billable-capable synthetic test). For an explicitly opted-in model-backed pilot evaluation, add `--llm` to the command below; check API usage and rate limits first. The default replay is offline.
-
-```powershell
-.\.venv\Scripts\python.exe eval/run_phase3.py "<private-pilot-pack.zip>" --output reports\local-phase3-eval.json
-```
-
-See [G1 live evaluation](docs/g1-live-evaluation.md) for the bounded retry/cost runner and observed cost. No raw gold/customer records are passed to the model. Keep the original private pilot ZIP outside the public repo. Outputs are aggregate only.
-
-## Try the end-to-end web application
-
-1. Open http://127.0.0.1:8000/ops in Chrome.
-2. Enter the private `ADMIN_TOKEN` from your local `.env` (the token is generated by `scripts/init_env.py`). No public default password.
-3. Expand **Sandbox intake and maintenance**, enter a disposable sandbox TMS key, and click **Import NDR queue**. Alternatively, an evaluator-started conversation appears on the dashboard. Never use a production key.
-4. Select a conversation, then **Issue customer link** and **Open chat**. The customer token is random, limited to that conversation, and expires after seven days. Issuing a new link invalidates the old one.
-5. Chat with the rescue assistant, confirm a proposed action, and inspect the updated conversation, shipment timeline, write ledger and KPI. The dashboard refreshes every five seconds.
-6. For an open case, click **Take over**, reply as a human, and **Return to AI** after unresolved operations are reconciled. STOP suppresses further outreach, including human replies. No real WhatsApp integration or automatic outbound messages are sent.
-
-For an isolated repeatable browser test:
+Set TEST_DATABASE_URL and TEST_REDIS_URL to separate disposable instances for real-infrastructure tests. Never point them at deployed data. CI provisions both services and builds the image.
 
 ```bash
-python -m pip install playwright
-# Set CHROMIUM_PATH to the installed Chromium executable (default /usr/bin/chromium).
-python scripts/verify_browser_phase4.py
-# Explicit opt-in: creates fresh synthetic shipments in a disposable sandbox tenant.
-python scripts/verify_browser_phase4.py --brand-policy --live
+python eval/run_phase3.py "<private-pilot-pack.zip>" --output reports/local-phase3-eval.json
 ```
 
-Use the **Brand policy configuration** panel to customize tone, languages and allowed recovery actions for a selected tenant/brand. STOP is never disabled.
+The private 300-case pilot is not redistributed. See [G1 live benchmark](docs/g1-live-evaluation.md) for budget-bounded provider replay and [acceptance plan](docs/acceptance.md) for the requirements matrix.
 
-## Admin routes
+## Repository guide
 
-All `/api/admin/*` routes require `Authorization: Bearer <ADMIN_TOKEN>`. The single admin token is a global operator token, not production tenant RBAC.
+| Path | Purpose |
+| --- | --- |
+| backend/app/ | API, policy, storage, executor, voice, UI |
+| backend/tests/ | Regression, fault injection and voice tests |
+| scripts/ | Env initialization, runners, sandbox/public verification |
+| eval/ | Offline and model-enabled benchmark runners |
+| reports/ | Sanitized aggregate results and evidence |
+| docs/ | Requirement/design history, test protocols, deployment |
+| backend/Dockerfile, render.yaml, compose.yaml | Deployment and local infrastructure |
+| .github/workflows/ | CI and narrow optional maintenance |
+| db/schema.sql | Historical design, not a runtime migration |
 
-| Route | Purpose |
-|---|---|
-| POST `/api/admin/poll` | `{"tms_api_key":"...","max_pages":2}`; ingest open NDRs and persist cursor |
-| POST `/api/admin/recover` | Resume queued, unknown or expired-lease operations |
-| POST `/api/admin/reminders` | Create one reminder and later assign no-reply cases to human |
-| GET `/api/admin/conversations` | Masked queue with state, reason, language, brand, tenant, owner filters and pagination |
-| GET / PUT `/api/admin/brand-policies` | Read and save validated tenant/brand runtime configuration |
-| GET `/api/admin/metrics` | Cohort counts and recovery / resolution-time metrics |
-| GET `/api/admin/conversations/{id}` | Authorized conversation and write ledger |
-| POST `/api/admin/conversations/{id}/invite` | Issue or rotate a time-limited customer token |
-| POST `/api/admin/conversations/{id}/reply` | Human reply only during active takeover |
-| POST `/api/admin/conversations/{id}/release` | Return to AI with fresh proposal; deny unresolved writes |
-| GET `/api/admin/conversations/{id}/timeline` | Per-shipment event history across NDR episodes |
-| POST `/api/admin/conversations/{id}/takeover` | Suspend autonomous actions |
-| GET `/api/admin/llm-usage` | Aggregate provider calls, tokens, latency and statuses (no text) |
+## Limitations and responsible use
 
-`python -m app.worker` (from `backend`, with `ADMIN_TOKEN`, optional `TMS_API_KEY` and `INTERNAL_API_URL` exported) invokes these routes periodically. Run one scheduler. No actual WhatsApp messages are sent; the integrated web chat fetches its persisted conversation with a scoped bearer token. GET `/api/chat` and POST `/api/chat/messages` are customer-token authenticated.
+Hackathon prototype on Render Free, managed Neon PostgreSQL and Upstash Redis. Cold starts and provider quotas affect availability; uptime through Jan 31 is not guaranteed. Automatic calling of real customers is intentionally disabled. Production needs consent/privacy review, individually provisioned tenant RBAC, migrations, reliable compute, monitoring and real channel enrollment. A resolved NDR does not establish parcel delivery.
 
-## Repository layout
+[AI-assisted development disclosure](AI_USAGE.md) | [Full architecture](ARCHITECTURE.md)
 
-```
-backend/app/        FastAPI, TMS client, policy, storage, executor, scheduler
-backend/tests/      Synthetic integration and fault-injection tests
-backend/Dockerfile  API container
-compose.yaml        Local PostgreSQL and Redis configuration
-scripts/            Secret initialization, local runner, sandbox probe
-docs/               Phase 1 discovery, architecture, contracts, Phase 2 notes
-db/schema.sql       Phase 1 proposed target schema (not applied by runtime)
-eval/               Phase 1 private dataset audit script
-reports/            Aggregate profile and Phase 2/2.1 test evidence
-```
-
-The SQLAlchemy runtime schema is a smaller implementation subset with `runtime_` table names, automatically created on startup. The Phase 1 SQL schema remains a design reference; do not apply it as the runtime migration. Phase 4 adds grant and brand policy tables via metadata.create_all; migrations, production multi-user tenant RBAC, final delivery/outcome tracking and production-grade event management remain release or future work. Current operations access is a trusted single global administrator; do not give this secret to customers.
-
-## Deployment (Phase 5)
-
-See [deployment plan](docs/phase5-deployment.md), [implemented architecture](ARCHITECTURE.md) and [AI-assisted development log](AI_USAGE.md). The release candidate includes a Render blueprint, a single container binding `PORT`, GitHub CI and an optional narrow authenticated maintenance endpoint. The default Render free plan may sleep; use an owner-approved always-on plan if evaluation or voice callback latency is unacceptable. Use durable external PostgreSQL and Redis; do not use SQLite or an expiring 30-day database on the publicly hosted app.
-
-The public source repository is on GitHub; public HTTPS deployment and final acceptance are pending. Actual judge credentials must be provided privately to authorized judges, not committed. For local testing, run `scripts/init_env.py`, then use the generated `ADMIN_TOKEN` from your private .env at `/ops`; the evaluator supplies its own sandbox key to the exact env-gated API, and the admin issues a scoped customer link. The global admin token must not be exposed publicly.
-
-### Public GitHub setup
-
-For a fresh local clone, use:
-
-```bash
-git clone https://github.com/BittyamPaul/dellivery-ndr-rescue-ai.git
-cd dellivery-ndr-rescue-ai
-```
-
-Inspect staged files before committing; `.env`, private pilot ZIP/JSONL, databases and caches must not be included. This package contains no raw pilot dataset or credentials. Use the published repository as the source of truth for subsequent release changes.
-
-See [Phase 2.1 verification and remaining gaps](docs/phase2.1.md), [Phase 2 historical implementation notes](docs/phase2.md), [discovery](docs/discovery.md), [TMS contract](docs/tms-contract.md), and [test output](reports/phase2-test-results.txt).
+**Project owner:** Bittyam Paul.
