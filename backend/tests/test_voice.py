@@ -1,5 +1,5 @@
 import base64,hashlib,hmac,time,xml.etree.ElementTree as ET
-from urllib.parse import parse_qs,urlencode
+from urllib.parse import parse_qs,urlencode,urlsplit
 import httpx,pytest
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
@@ -77,7 +77,8 @@ def test_trial_dispatch_keeps_signed_consent_and_confirmation(tmp_path):
         assert not vm.requests
         id=initiate(c,cid)
         f=vm.requests[0][1]
-        assert f=={'To':[NUMBER],'From':[FROM],'Url':[BASE+'/api/voice/'+id+'/start'],'StatusCallback':[BASE+'/api/voice/'+id+'/status']}
+        assert set(f)=={'To','From','Url','StatusCallback'} and f['To']==[NUMBER] and f['From']==[FROM]
+        assert f['Url'][0].startswith(BASE+'/api/voice/'+id+'/start?cap=') and f['StatusCallback']==[BASE+'/api/voice/'+id+'/status']
         assert signed(c,id,'start',tamper=True).status_code==403
         assert gather(signed(c,id,'start')).attrib['input']=='dtmf'
         assert gather(signed(c,id,'turn/0',{'Digits':'1'})).attrib['input']=='speech dtmf'
@@ -174,3 +175,44 @@ def test_nontrial_get_pickup_not_accepted(tmp_path):
     with api_setup(tmp_path,MockTMS(),VoiceMock()) as c:
         cid=start(c);id=initiate(c,cid)
         assert c.get('/api/voice/'+id+'/start').status_code==400
+
+
+def trial_path(full):
+    u=urlsplit(full);return u.path+'?'+u.query
+
+def test_trial_proxy_capability_is_scoped_expiring_and_bound(tmp_path):
+    from app.voice import trial_capability
+    m=MockTMS();vm=VoiceMock()
+    with api_setup(tmp_path,m,vm,voice_trial_mode=True) as c:
+        cid=start(c);id=initiate(c,cid);path=trial_path(vm.requests[0][1]['Url'][0]);base=path.split('?')[0]
+        data={'AccountSid':ACCOUNT,'CallSid':CALL}
+        assert c.post(base,data=data).status_code==403
+        assert c.post(path+'x',data=data).status_code==403
+        assert c.post(path,data=data|{'CallSid':'CA'+'3'*32}).status_code==403
+        assert c.post(path,data=data|{'AccountSid':'AC'+'9'*32}).status_code==403
+        assert c.post(path,data=data,headers={'X-Twilio-Signature':'invalid'}).status_code==403
+        cfg=config(tmp_path,voice_trial_mode=True)
+        expired=trial_capability(cfg,id,'start',1)
+        assert c.post(base+'?cap='+expired,data=data).status_code==403
+        assert c.post(path.replace('/start?','/status?'),data=data|{'CallStatus':'completed'}).status_code in (400,403)
+        assert c.post(path.replace('/start?','/turn/0?'),data=data|{'Digits':'1'}).status_code==403
+        g=gather(c.post(path,data=data));consent_path=trial_path(g.attrib['action'])
+        assert consent_path!=path and g.attrib['input']=='dtmf'
+        assert not m.writes
+        g=gather(c.post(consent_path,data=data|{'Digits':'1'}));talk_path=trial_path(g.attrib['action'])
+        assert g.attrib['input']=='speech dtmf'
+        g=gather(c.post(talk_path,data=data|{'SpeechResult':date_slot()}));confirm_path=trial_path(g.attrib['action'])
+        assert g.attrib['input']=='dtmf' and not m.writes
+        assert c.post(confirm_path,data=data|{'Digits':'1'}).status_code==200
+        assert len(m.applied)==1
+        assert c.post(confirm_path,data=data|{'Digits':'1'}).status_code==200 and len(m.applied)==1
+        assert len(vm.requests)==1
+        assert signed(c,id,'status',{'CallStatus':'completed'}).status_code==204
+        assert c.get('/api/admin/voice/calls/'+cid,headers=ADMIN).json()['call']['status']=='completed'
+
+def test_trial_proxy_cannot_bind_unknown_sid(tmp_path):
+    m=MockTMS();vm=VoiceMock(fail=True)
+    with api_setup(tmp_path,m,vm,voice_trial_mode=True) as c:
+        cid=start(c);id=initiate(c,cid);path=trial_path(vm.requests[0][1]['Url'][0])
+        assert c.post(path,data={'AccountSid':ACCOUNT,'CallSid':CALL}).status_code==403
+        assert not m.writes

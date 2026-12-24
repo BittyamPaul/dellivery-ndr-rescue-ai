@@ -39,6 +39,25 @@ def validate_voice_config(cfg):
     if u.scheme!='https' or not u.hostname or u.username or u.password or u.path not in ('','/') or u.query or u.fragment:
         raise ValueError('Voice requires a public HTTPS origin')
 def url(cfg,id,suffix):return cfg.voice_public_base.rstrip('/')+'/api/voice/'+id+'/'+suffix
+TRIAL_CAP_SECONDS=660
+
+def trial_capability(cfg,id,suffix,expires):
+    # Domain-separated app HMAC; no phone, speech or provider secrets in the URL.
+    payload=f'voice-trial-v1:{id}:{suffix}:{expires}'.encode()
+    mac=hmac.new(cfg.fingerprint_key.encode(),payload,hashlib.sha256).hexdigest()
+    return f'{expires}.{mac}'
+
+def callback_url(cfg,id,suffix,created):
+    base=url(cfg,id,suffix)
+    if not cfg.voice_trial_mode or suffix=='status':return base
+    return base+'?cap='+trial_capability(cfg,id,suffix,int(created)+TRIAL_CAP_SECONDS)
+
+def verify_capability(cfg,id,suffix,cap):
+    if not cfg.voice_trial_mode or suffix=='status' or not re.fullmatch(r'[0-9]{1,12}\.[0-9a-f]{64}',cap or ''):return False
+    expires=int(cap.split('.',1)[0]);t=now()
+    if not t<expires<=t+TRIAL_CAP_SECONDS:return False
+    return hmac.compare_digest(trial_capability(cfg,id,suffix,expires),cap)
+
 def verify_signature(secret,url_value,params,signature):
     payload=url_value+''.join(k+params[k] for k in sorted(params))
     expected=base64.b64encode(hmac.new(secret.encode(),payload.encode(),hashlib.sha1).digest()).decode()
@@ -51,9 +70,9 @@ def hang(lang='English',text=None):
     if text:xml_say(r,lang,text)
     ET.SubElement(r,'Hangup')
     return xml_reply(r)
-def gather(cfg,call_id,step,stage,lang,text):
+def gather(cfg,call_id,step,stage,lang,text,created):
     r=ET.Element('Response')
-    attrs={'action':url(cfg,call_id,'turn/'+str(step)),'method':'POST','timeout':'8','actionOnEmptyResult':'true','numDigits':'1'}
+    attrs={'action':callback_url(cfg,call_id,'turn/'+str(step),created),'method':'POST','timeout':'8','actionOnEmptyResult':'true','numDigits':'1'}
     if stage in ('consent','confirm'):attrs['input']='dtmf'
     else:attrs.update(input='speech dtmf',language=STT[lang],speechTimeout='auto')
     g=ET.SubElement(r,'Gather',attrs)
@@ -80,14 +99,23 @@ def install_voice(app,cfg,admin,svc):
     async def form(request,id,suffix):
         gate()
         signed_url=url(cfg,id,suffix)
-        trial_get=cfg.voice_trial_mode and request.method=='GET' and suffix=='start'
-        if trial_get:
-            # Twilio GET signatures cover the exact encoded query, not form fields.
-            raw=request.scope.get('query_string',b'')
-            try:signed_url+='?'+raw.decode('ascii')
-            except UnicodeError:raise HTTPException(400,'Invalid callback') from None
+        trial_callback=cfg.voice_trial_mode and suffix!='status'
+        trial_get=trial_callback and request.method=='GET' and suffix=='start'
+        query=request.scope.get('query_string',b'')
+        if len(query)>16000:raise HTTPException(413,'Callback too large')
+        try:
+            query_text=query.decode('ascii')
+            qp=parse_qs(query_text,keep_blank_values=True,max_num_fields=100)
+            if any(len(v)!=1 for v in qp.values()):raise ValueError
+        except (ValueError,UnicodeError):raise HTTPException(400,'Invalid callback') from None
+        cap=qp.get('cap',[''])[0]
+        if query:
+            if not trial_callback or (not trial_get and set(qp)!={'cap'}):
+                diagnostic(request,suffix,'invalid-query');raise HTTPException(400,'Invalid callback')
+            signed_url+='?'+query_text
+        if trial_get:raw=query
         else:
-            if request.method!='POST' or request.url.query or not request.headers.get('content-type','').startswith('application/x-www-form-urlencoded'):
+            if request.method!='POST' or not request.headers.get('content-type','').startswith('application/x-www-form-urlencoded'):
                 diagnostic(request,suffix,'invalid-method-or-content-type');raise HTTPException(400,'Invalid callback')
             raw=await request.body()
         if len(raw)>16000:raise HTTPException(413,'Callback too large')
@@ -97,16 +125,25 @@ def install_voice(app,cfg,admin,svc):
             params={k:v[0] for k,v in pairs.items()}
         except (ValueError,UnicodeError):raise HTTPException(400,'Invalid callback') from None
         signature=request.headers.get('X-Twilio-Signature')
-        if not verify_signature(cfg.voice_token,signed_url,{} if trial_get else params,signature):
-            diagnostic(request,suffix,'invalid-signature' if signature else 'missing-signature');raise HTTPException(403,'Invalid callback signature')
+        capability=False
+        if signature:
+            if not verify_signature(cfg.voice_token,signed_url,{} if trial_get else params,signature):
+                diagnostic(request,suffix,'invalid-signature');raise HTTPException(403,'Invalid callback signature')
+        elif trial_callback and verify_capability(cfg,id,suffix,cap):
+            capability=True
+        else:
+            diagnostic(request,suffix,'missing-signature-or-invalid-capability');raise HTTPException(403,'Invalid callback signature')
         if params.get('AccountSid')!=cfg.voice_sid or not SID.fullmatch(params.get('CallSid','')):
             diagnostic(request,suffix,'invalid-account-or-call');raise HTTPException(403,'Invalid callback signature')
-        diagnostic(request,suffix,'authenticated')
-        return params
-    def bound(store,c,id,params):
+        diagnostic(request,suffix,'trial-capability-authenticated' if capability else 'authenticated')
+        return params,capability
+    def bound(store,c,id,params,capability=False):
         item=row(c,select(calls).where(calls.c.id==id).with_for_update())
         if not item:raise HTTPException(404,'Unknown call')
         fp=store.vault.fingerprint('twilio-call',params['CallSid'])
+        if capability and (not item['sid_fp'] or now()>=int(item['created'])+TRIAL_CAP_SECONDS):
+            # Never bind an unsigned proxy request to an unconfirmed provider call.
+            raise HTTPException(403,'Trial call not bound or expired')
         if item['sid_fp'] and not hmac.compare_digest(item['sid_fp'],fp):raise HTTPException(403,'Call mismatch')
         if not item['sid_fp']:c.execute(update(calls).where(calls.c.id==id).values(sid_fp=fp))
         return item
@@ -130,20 +167,20 @@ def install_voice(app,cfg,admin,svc):
     async def start(body:StartCall,request:Request,authorization:str|None=Header(default=None)):
         admin(authorization);gate()
         if not body.consent_confirmed or body.to not in allowed(cfg):raise HTTPException(403,'Only consented allowlisted test numbers')
-        store=svc(request).store;id=uid()
+        store=svc(request).store;id=uid();created=now()
         with store.tx() as c:
             v,e=store.context(c,body.conversation_id,True)
             if not v:raise HTTPException(404,'Not found')
             if v['state'] not in ACTIVE or v['owner']!='agent' or store.suppressed(c,e):raise HTTPException(409,'Conversation not eligible for a call')
             old=row(c,select(calls).where(calls.c.conversation==v['id']))
             if old:raise HTTPException(409,'A call attempt already exists; use a new synthetic case')
-            c.execute(insert(calls).values(id=id,conversation=v['id'],recipient_fp=store.vault.fingerprint('voice-recipient',body.to),status='starting',stage='consent',step=0,silences=0,created=now(),updated=now()))
+            c.execute(insert(calls).values(id=id,conversation=v['id'],recipient_fp=store.vault.fingerprint('voice-recipient',body.to),status='starting',stage='consent',step=0,silences=0,created=created,updated=created))
             store.event(c,e['id'],'VOICE_CALL_REQUESTED')
         # Never retry call creation on timeout or provider error: dispatch may have succeeded.
         status='unknown';sid=None;provider_detail=''
         # Trial accounts expose a smaller Calls API surface. Default mode retains
         # the explicit ring/time limits and no-recording flag; neither mode requests recording.
-        payload={'To':body.to,'From':cfg.voice_from,'Url':url(cfg,id,'start'),'StatusCallback':url(cfg,id,'status')}
+        payload={'To':body.to,'From':cfg.voice_from,'Url':callback_url(cfg,id,'start',created),'StatusCallback':url(cfg,id,'status')}
         if not cfg.voice_trial_mode:
             payload.update(Method='POST',StatusCallbackMethod='POST',StatusCallbackEvent='completed',Timeout='20',TimeLimit='180',Record='false')
         try:
@@ -174,14 +211,14 @@ def install_voice(app,cfg,admin,svc):
     @app.api_route('/api/voice/{id}/start',methods=['POST','GET'],include_in_schema=False)
     async def pickup(id:str,request:Request):
         started=time.monotonic()
-        params=await form(request,id,'start');store=svc(request).store
+        params,capability=await form(request,id,'start');store=svc(request).store
         with store.tx() as c:
-            item=bound(store,c,id,params);v,e=store.context(c,item['conversation'],True)
+            item=bound(store,c,id,params,capability);v,e=store.context(c,item['conversation'],True)
             policy=store.brand_policy(c,e['tenant'],e['brand']);lang=policy.lang(v['language'])
             if item['status'] in TERMINAL or v['state'] not in ACTIVE or v['owner']!='agent' or store.suppressed(c,e):return xml_response(hang())
             old,data=cached(store,c,id,-1)
             if old:return xml_response(data or hang())
-            content=gather(cfg,id,0,'consent',lang,'')
+            content=gather(cfg,id,0,'consent',lang,'',item['created'])
             c.execute(insert(steps).values(call=id,step=-1,xml_enc=store.vault.seal(content),created=now()))
             c.execute(update(calls).where(calls.c.id==id).values(status='in-progress',updated=now()))
             store.event(c,e['id'],'VOICE_CONNECTED')
@@ -189,10 +226,10 @@ def install_voice(app,cfg,admin,svc):
         return xml_response(content)
     @app.post('/api/voice/{id}/turn/{step}')
     async def turn(id:str,step:int,request:Request):
-        params=await form(request,id,'turn/'+str(step));service=svc(request);store=service.store
+        params,capability=await form(request,id,'turn/'+str(step));service=svc(request);store=service.store
         digit=params.get('Digits','');speech=params.get('SpeechResult','').strip()[:4000];revision=None;text=None;reply=None;end=False
         with store.tx() as c:
-            item=bound(store,c,id,params);v,e=store.context(c,item['conversation'],True);cid=v['id']
+            item=bound(store,c,id,params,capability);v,e=store.context(c,item['conversation'],True);cid=v['id']
             policy=store.brand_policy(c,e['tenant'],e['brand']);lang=policy.lang(v['language'])
             # Revoked contact must not receive cached prior prompts.
             if v['state']=='OPTED_OUT' or store.suppressed(c,e):return xml_response(hang())
@@ -235,7 +272,7 @@ def install_voice(app,cfg,admin,svc):
                 reply=' '.join(replies or [])
             except StaleConfirmation:reply=None # re-present the current proposal, not the stale one
         with store.tx() as c:
-            item=bound(store,c,id,params);v,e=store.context(c,cid,True);lang=store.brand_policy(c,e['tenant'],e['brand']).lang(v['language'])
+            item=bound(store,c,id,params,capability);v,e=store.context(c,cid,True);lang=store.brand_policy(c,e['tenant'],e['brand']).lang(v['language'])
             # Stop when user opts out, a human takes over, or the conversation ends.
             if v['state']=='OPTED_OUT' or store.suppressed(c,e):
                 content=hang(lang,reply if text=='STOP' else None);end=True
@@ -245,18 +282,18 @@ def install_voice(app,cfg,admin,svc):
                 next_stage=stage_for(v)
                 if next_stage=='confirm':
                     _,_,desc=store.vault.open(v['proposal_enc']);reply=desc
-                content=gather(cfg,id,step+1,next_stage,lang,reply or last_agent(store,c,cid))
+                content=gather(cfg,id,step+1,next_stage,lang,reply or last_agent(store,c,cid),item['created'])
                 c.execute(update(calls).where(calls.c.id==id).values(stage=next_stage,prompt_revision=v['revision'] if next_stage=='confirm' else None,step=step+1,updated=now()))
             if end:c.execute(update(calls).where(calls.c.id==id).values(stage='ended',step=step+1,updated=now()))
             record(store,c,id,step,content)
         return xml_response(content)
     @app.post('/api/voice/{id}/status')
     async def status(id:str,request:Request):
-        params=await form(request,id,'status');store=svc(request).store
+        params,capability=await form(request,id,'status');store=svc(request).store
         status=params.get('CallStatus','')
         if status not in ('queued','ringing','in-progress','completed','busy','failed','no-answer','canceled'):raise HTTPException(400,'Invalid call status')
         with store.tx() as c:
-            item=bound(store,c,id,params);v,e=store.context(c,item['conversation'],True)
+            item=bound(store,c,id,params,capability);v,e=store.context(c,item['conversation'],True)
             if item['status']!=status and item['status'] not in TERMINAL:
                 c.execute(update(calls).where(calls.c.id==id).values(status=status,updated=now()))
                 store.event(c,e['id'],'VOICE_STATUS_'+status.upper().replace('-','_'))
