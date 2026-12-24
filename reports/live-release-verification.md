@@ -20,3 +20,11 @@ Voice used a synthetic sandbox case and expressly consenting verified recipient.
 Free hosting can sleep or hit quotas; availability through January 31 is not guaranteed. These checks do not prove real parcel delivery, held-out model accuracy, actual billed cost or production voice readiness.
 
 [Public app](https://dellivery-ndr-rescue-ai.onrender.com/) | [Operations](https://dellivery-ndr-rescue-ai.onrender.com/ops) | [Health](https://dellivery-ndr-rescue-ai.onrender.com/healthz)
+
+## Final pre-submission audit (24 December)
+
+- Public evaluator confirmed one reschedule, address correction with invalid-pincode rejection, prepaid request, confirmed RTO and STOP. No premature or duplicate writes in the checked cases.
+- Actual Hindi and Tamil script openings and replies verified on the deployed service. Live brand policy saved for an isolated synthetic tenant; human takeover, reply, release, timeline and metrics verified. Sandbox two-page retrieval passed; aggregate Gemini usage recorded.
+- Earlier isolated voice demo remained the evidence; no new test call was placed.
+- Latest CI on documentation commit 1356b35 succeeded, including its configured disposable infrastructure and Docker build job.
+- The live limited maintenance endpoint created four synthetic reminders. The repository's free scheduled maintenance workflow was enabled with private scoped credentials; its [manual verification run](https://github.com/BittyamPaul/dellivery-ndr-rescue-ai/actions/runs/51553404464) succeeded. GitHub schedule timing may vary; no uninterrupted availability guarantee. Automatic TMS polling needs an optional authorized sandbox key; the evaluator and operator can independently supply their keys.
